@@ -18,47 +18,31 @@ steps:
   - name: Checkout Repository
     uses: actions/checkout@v4
 
-  - name: Extract Source Archives If Present
-    shell: bash
+  - name: Extract SANARAH Source
     run: |
-      for f in SANARAH-source-fixed-403-part-1.zip SANARAH-source-fixed-403-part-2.zip; do
-        if [ -f "$f" ]; then
-          unzip -oq "$f" -d .
-        fi
-      done
+      mkdir -p extracted
 
-  - name: Locate Android Project
-    shell: bash
-    run: |
-      SETTINGS=$(find . -type f -name settings.gradle -o -name settings.gradle.kts | head -n 1)
-      if [ -z "$SETTINGS" ]; then
-        echo "ERROR: settings.gradle not found"
-        exit 1
-      fi
-      PROJECT_DIR=$(dirname "$SETTINGS")
-      echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-      echo "Found project: $PROJECT_DIR"
+      unzip -oq SANARAH-source-fixed-403-part-1.zip -d extracted
+      unzip -oq SANARAH-source-fixed-403-part-2.zip -d extracted
 
-  - name: Set Up Java
+      test -f extracted/SanarahProject/settings.gradle
+      test -f extracted/SanarahProject/gradlew
+
+  - name: Setup Java
     uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
 
-  - name: Set Up Gradle
-    uses: gradle/actions/setup-gradle@v6
-
-  - name: Build Debug APK
-    shell: bash
+  - name: Build APK
     run: |
-      cd "$PROJECT_DIR"
+      cd extracted/SanarahProject
       chmod +x gradlew
-      ./gradlew :app:assembleDebug --no-daemon
+      ./gradlew assembleDebug --no-daemon
 
   - name: Upload APK
     uses: actions/upload-artifact@v4
     with:
-      name: SANARAH-DEBUG-APK
-      path: "**/build/outputs/apk/debug/*.apk"
+      name: SANARAH-APK
+      path: extracted/SanarahProject/app/build/outputs/apk/debug/*.apk
       if-no-files-found: error
-      retention-days: 7

@@ -1,5 +1,5 @@
 
-name: Build SANARAH Android APK
+name: Build Android APK
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build SANARAH APK
     runs-on: ubuntu-latest
 
     steps:
@@ -27,21 +27,24 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
 
-      - name: Install Android Packages
+      - name: Accept SDK Licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Install Android SDK Packages
         run: |
-          sdkmanager --licenses
-          sdkmanager \
-            "platform-tools" \
-            "platforms;android-34" \
-            "build-tools;34.0.0" \
-            "ndk;25.2.9519653"
+          sdkmanager --install "platforms;android-34"
+          sdkmanager --install "build-tools;34.0.0"
+          sdkmanager --install "ndk;25.2.9519653"
 
-      - name: Build Debug APK
-        working-directory: ./SanarahProject
+      - name: Build SANARAH APK
+        working-directory: SanarahProject
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon clean :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

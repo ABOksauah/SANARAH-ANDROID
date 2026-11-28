@@ -1,11 +1,14 @@
-name: Android Build
+
+name: Build SANARAH Android APK
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
-      - master
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -24,26 +27,26 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
 
-      - name: Install Android SDK Packages
+      - name: Install Android Packages
         run: |
-          sdkmanager --install \
+          sdkmanager --licenses
+          sdkmanager \
             "platform-tools" \
             "platforms;android-34" \
-            "build-tools;34.0.0"
-
-      - name: Grant Gradle Permission
-        run: chmod +x ./gradlew
+            "build-tools;34.0.0" \
+            "ndk;25.2.9519653"
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        working-directory: ./SanarahProject
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon clean :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Android-APK
-          path: |
-            **/build/outputs/apk/debug/*.apk
+          name: SANARAH-DEBUG-APK
+          path: SanarahProject/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 7
